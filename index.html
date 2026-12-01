@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#172554"><link rel="manifest" href="manifest.webmanifest">
+<title>Arian Shadowing</title>
+<style>
+:root{font-family:Tahoma,Arial,sans-serif;color:#172033;background:#f3f6fb}*{box-sizing:border-box}body{margin:0}.top{background:#172554;color:white;padding:24px 18px 30px;border-radius:0 0 24px 24px}.top h1{margin:0 0 8px;font-size:25px}.top p{margin:0;color:#dbeafe}.wrap{max-width:680px;margin:auto;padding:16px}.card{background:white;border:1px solid #e1e7f0;border-radius:18px;padding:18px;margin:14px 0;box-shadow:0 4px 16px #13254b0b}.muted{color:#64748b;font-size:13px}.line{font-size:22px;line-height:1.9;margin:12px 0;text-align:left;direction:ltr}.translation{color:#52627a}.actions{display:flex;gap:10px;flex-wrap:wrap}button,select{border:0;border-radius:12px;padding:13px 16px;font-size:15px;cursor:pointer}button{background:#1d4ed8;color:white}button.secondary{background:#e8eefb;color:#1e3a8a}button.record{background:#b91c1c}button:disabled{opacity:.5}.score{font-size:34px;font-weight:bold;color:#1d4ed8}.result{white-space:pre-wrap;direction:ltr;text-align:left;line-height:1.8;background:#f8fafc;padding:12px;border-radius:12px}select{background:#eef2ff;width:100%;margin-top:8px}footer{text-align:center;color:#718096;font-size:12px;padding:24px}
+</style>
+</head>
+<body>
+<header class="top"><h1>🎧 Arian Shadowing</h1><p>گوش کن، تکرار کن، پیشرفتت را بسنج</p></header>
+<main class="wrap">
+<section class="card"><div class="muted">درس انتخابی</div><select id="lesson"><option value="0">درس ۱ — معرفی خود</option><option value="1">درس ۲ — تمرین روزانه</option><option value="2">درس ۳ — کتابخانه</option><option value="3">درس ۴ — عادت‌های روزانه</option></select><div class="line" id="english"></div><div class="translation" id="persian"></div><div class="actions" style="margin-top:16px"><button id="listen">🔊 پخش جمله</button><button class="secondary" id="slow">🐢 پخش آهسته</button></div></section>
+<section class="card"><b>تمرین گفتار</b><p class="muted">جمله را با صدای بلند تکرار کن. برای تشخیص گفتار، مرورگر باید از میکروفن پشتیبانی کند و اجازه دسترسی داشته باشد.</p><div class="actions"><button class="record" id="speak">🎙️ شروع صحبت</button><button class="secondary" id="stop" disabled>توقف</button></div><p id="status" class="muted">آماده تمرین</p><div class="result" id="heard">متن تشخیص‌داده‌شده اینجا نمایش داده می‌شود.</div><div style="margin-top:14px">امتیاز تطبیق: <span class="score" id="score">—</span></div><p class="muted" id="feedback">بعد از صحبت، میزان تطبیق با جمله اصلی محاسبه می‌شود.</p></section>
+<section class="card"><b>یادآوری</b><p class="muted">برای نتیجه بهتر، ابتدا جمله را گوش کن، سپس بدون عجله تکرار کن. امتیاز این نسخه بر اساس شباهت متن تشخیص‌داده‌شده است و معیار دقیق تلفظ یا لهجه نیست.</p></section>
+<footer>نسخه آزمایشی Arian Shadowing</footer>
+</main>
+<script>
+const lessons=[
+ {en:'I am learning English.',fa:'من در حال یادگیری زبان انگلیسی هستم.'},
+ {en:'I practice English every day.',fa:'من هر روز انگلیسی تمرین می‌کنم.'},
+ {en:'I go to the library.',fa:'من به کتابخانه می‌روم.'},
+ {en:'I read a book at night.',fa:'من شب‌ها کتاب می‌خوانم.'}
+];
+const $=id=>document.getElementById(id);let recognition=null;
+function show(){const l=lessons[+$('lesson').value];$('english').textContent=l.en;$('persian').textContent=l.fa;$('heard').textContent='متن تشخیص‌داده‌شده اینجا نمایش داده می‌شود.';$('score').textContent='—';$('feedback').textContent='بعد از صحبت، میزان تطبیق با جمله اصلی محاسبه می‌شود.'}
+function speak(rate){const u=new SpeechSynthesisUtterance(lessons[+$('lesson').value].en);u.lang='en-US';u.rate=rate;speechSynthesis.cancel();speechSynthesis.speak(u)}
+$('lesson').addEventListener('change',show);$('listen').onclick=()=>speak(.92);$('slow').onclick=()=>speak(.68);
+function norm(s){return s.toLowerCase().replace(/[^a-z\s']/g,' ').replace(/\s+/g,' ').trim()}
+function similarity(a,b){const x=norm(a).split(' ').filter(Boolean),y=norm(b).split(' ').filter(Boolean);if(!x.length)return 0;let dp=Array.from({length:x.length+1},(_,i)=>Array(y.length+1).fill(0));for(let i=0;i<=x.length;i++)dp[i][0]=i;for(let j=0;j<=y.length;j++)dp[0][j]=j;for(let i=1;i<=x.length;i++)for(let j=1;j<=y.length;j++)dp[i][j]=Math.min(dp[i-1][j]+1,dp[i][j-1]+1,dp[i-1][j-1]+(x[i-1]===y[j-1]?0:1));return Math.max(0,Math.round((1-dp[x.length][y.length]/Math.max(x.length,y.length))*100))}
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(SR){recognition=new SR();recognition.lang='en-US';recognition.interimResults=false;recognition.maxAlternatives=1;recognition.onstart=()=>{$('status').textContent='در حال گوش دادن…';$('speak').disabled=true;$('stop').disabled=false};recognition.onresult=e=>{const t=e.results[0][0].transcript;$('heard').textContent=t;const s=similarity(lessons[+$('lesson').value].en,t);$('score').textContent=s+'٪';$('feedback').textContent=s>=85?'بسیار خوب! یک بار دیگر برای تثبیت تمرین کن.':s>=60?'خوب است؛ روی کلمات جاافتاده تمرکز کن.':'دوباره گوش کن و آرام‌تر تکرار کن.'};recognition.onerror=e=>$('status').textContent='خطای میکروفن: '+e.error;recognition.onend=()=>{$('status').textContent='تمرین تمام شد';$('speak').disabled=false;$('stop').disabled=true};$('speak').onclick=()=>{try{recognition.start()}catch(e){$('status').textContent='لطفاً چند لحظه صبر کن و دوباره بزن.'}};$('stop').onclick=()=>recognition.stop()}else{$('speak').disabled=true;$('status').textContent='تشخیص گفتار در این مرورگر پشتیبانی نمی‌شود. از Chrome به‌روز استفاده کن.'}
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));show();
+</script>
+</body></html>
